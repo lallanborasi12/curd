@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRUD Application</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 24px; background: #f5f5f5; }
+    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.08); }
+    h1 { margin-top: 0; }
+    form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; margin-bottom: 18px; }
+    form input { padding: 10px; font-size: 1rem; }
+    form button { padding: 10px 18px; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 10px; border: 1px solid #ddd; }
+    th { background: #f0f0f0; text-align: left; }
+    button.edit, button.delete { margin-right: 8px; }
+    .message { margin-bottom: 18px; color: #2a7a2a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CRUD Application</h1>
+    <p>Use this page to create, read, update, and delete items.</p>
+
+    <div class="message" id="message"></div>
+
+    <form id="item-form">
+      <input type="hidden" id="item-id" />
+      <input type="text" id="item-name" placeholder="Item name" required />
+      <input type="text" id="item-description" placeholder="Item description" required />
+       <input type="text" id="item-phone" placeholder="Item phone" required />
+       <input type="text" id="item-image" placeholder="Item image" required />
+      <button type="submit">Save</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Description</th>
+          <th>Phone</th>
+          <th>image</th>
+          <th>Actions</th>
+          
+        </tr>
+      </thead>
+      <tbody id="items-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById('item-form');
+    const itemIdField = document.getElementById('item-id');
+    const nameField = document.getElementById('item-name');
+    const descriptionField = document.getElementById('item-description');
+    const phoneField = document.getElementById('item-phone');
+    const image = document.getElementById('item-image');
+    const itemsBody = document.getElementById('items-body');
+    const message = document.getElementById('message');
+
+    async function fetchItems() {
+      const response = await fetch('/api/items');
+      const items = await response.json();
+      itemsBody.innerHTML = items.map(item => `
+        <tr>
+          <td>${item._id}</td>
+          <td>${item.name}</td>
+          <td>${item.description}</td>
+          <td>${item.phone}</td>
+          <td>${item.image}</td>
+          <td>
+            <button class="edit" data-id="${item._id}">Edit</button>
+            <button class="delete" data-id="${item._id}">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+      attachButtons();
+    }
+
+    function attachButtons() {
+      document.querySelectorAll('.edit').forEach(button => {
+        button.addEventListener('click', async () => {
+          const id = button.dataset.id;
+          const response = await fetch(`/api/items/${id}`);
+          const item = await response.json();
+          itemIdField.value = item._id;
+          nameField.value = item.name;
+          descriptionField.value = item.description;
+          phoneField.value = item.phone;
+          image.value = item.image;
+        });
+      });
+
+      document.querySelectorAll('.delete').forEach(button => {
+        button.addEventListener('click', async () => {
+          const id = button.dataset.id;
+          await fetch(`/api/items/${id}`, { method: 'DELETE' });
+          showMessage('Item deleted successfully.');
+          resetForm();
+          fetchItems();
+        });
+      });
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const id = itemIdField.value;
+      const payload = {
+        name: nameField.value.trim(),
+        description: descriptionField.value.trim(),
+        phone: phoneField.value.trim(),
+        image: image.value.trim(),
+      };
+
+      const method = id ? 'PUT' : 'POST';
+      const url = id ? `/api/items/${id}` : '/api/items';
+
+      await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      showMessage(id ? 'Item updated successfully.' : 'Item created successfully.');
+      resetForm();
+      fetchItems();
+    });
+
+    function resetForm() {
+      itemIdField.value = '';
+      nameField.value = '';
+      descriptionField.value = '';
+      phoneField.value = '';
+      image.value = '';
+    }
+
+    function showMessage(text) {
+      message.textContent = text;
+      setTimeout(() => { message.textContent = ''; }, 3000);
+    }
+
+    fetchItems();
+  </script>
+</body>
+</html>

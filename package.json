@@ -1,0 +1,14 @@
+{
+  "name": "curd-app",
+  "version": "1.0.0",
+  "description": "Simple CRUD application with Express and a web UI.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.1.4",
+    "express": "^4.18.2",
+    "mongoose": "^7.5.0"
+  }
+}
